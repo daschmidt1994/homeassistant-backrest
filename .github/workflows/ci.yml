@@ -44,4 +44,11 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - run: uv pip install --system -r ${{ matrix.requirements }}
+      # pip does not apply Home Assistant's own package constraints, so unpinned transitive dependencies resolve to
+      # releases HA does not support (habluetooth 10 dropped util.recover_adapter, which the test plugin patches).
+      # Re-resolve against the constraints file shipped with the installed Home Assistant.
+      - name: Apply Home Assistant package constraints
+        run: |
+          constraints="$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')"
+          uv pip install --system -r ${{ matrix.requirements }} -c "$constraints"
       - run: python -m pytest tests -q --cov --cov-report=term-missing
